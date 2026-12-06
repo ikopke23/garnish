@@ -181,8 +181,10 @@ export default function RecipeForm({ editMode = false }: Props) {
         return { ...g, ingredients: remaining.length ? remaining : [{ name: '', quantity: 0, unit: '' }] };
       }
       if (i === toGi) {
-        // Replace a lone blank placeholder row instead of appending after it
-        const isBlank = g.ingredients.length === 1 && !g.ingredients[0].name.trim();
+        // Replace a lone untouched placeholder row instead of appending after it.
+        // A row with a quantity or unit typed in is kept, even without a name.
+        const only = g.ingredients[0];
+        const isBlank = g.ingredients.length === 1 && !only.name.trim() && !only.quantity && !only.unit.trim();
         return { ...g, ingredients: isBlank ? [ing] : [...g.ingredients, ing] };
       }
       return g;
