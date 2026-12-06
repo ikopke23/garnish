@@ -27,7 +27,8 @@ export async function getMe(token: string): Promise<MeUser> {
   return apiFetch('/me', {}, token);
 }
 
-export async function patchMe(token: string, username: string): Promise<MeUser> {
+/** Renames the current user. The response carries a fresh token with the new username. */
+export async function patchMe(token: string, username: string): Promise<MeUser & { token: string }> {
   return apiFetch('/me', {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },

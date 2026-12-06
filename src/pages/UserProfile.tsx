@@ -20,9 +20,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import { usernameError } from '../utils/username';
 
 export default function UserProfile() {
-  const { user, token } = useAuth();
+  const { user, token, login } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [me, setMe] = useState<MeUser | null>(null);
@@ -324,6 +325,11 @@ export default function UserProfile() {
                 placeholder="Enter new username"
                 style={{ fontFamily: 'Lora, Georgia, serif', fontSize: 13 }}
               />
+              {editUsername.trim() && usernameError(editUsername) && (
+                <p style={{ fontFamily: 'Lora, Georgia, serif', fontSize: 12, color: 'var(--g-muted)', marginTop: 6 }}>
+                  {usernameError(editUsername)}
+                </p>
+              )}
             </div>
             {editError && (
               <Alert variant="destructive">
@@ -334,13 +340,14 @@ export default function UserProfile() {
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="ghost" onClick={() => setDialogOpen(false)}>Cancel</Button>
             <Button
-              disabled={editSaving || editUsername.trim().length < 2}
+              disabled={editSaving || usernameError(editUsername) !== null}
               onClick={async () => {
                 setEditSaving(true);
                 setEditError(null);
                 try {
-                  const updated = await patchMe(token!, editUsername.trim());
+                  const { token: newToken, ...updated } = await patchMe(token!, editUsername.trim());
                   setMe(updated);
+                  if (newToken) login(newToken);
                   setDialogOpen(false);
                 } catch (err: unknown) {
                   const e = err as { status?: number; message?: string };

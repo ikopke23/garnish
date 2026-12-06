@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { register } from '../api/auth';
+import { usernameError } from '../utils/username';
 import { useAuth } from '../context/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +13,10 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 
 const schema = z.object({
-  username: z.string().min(3, 'At least 3 characters'),
+  username: z.string().trim().superRefine((v, ctx) => {
+    const msg = usernameError(v);
+    if (msg) ctx.addIssue({ code: 'custom', message: msg });
+  }),
   email: z.string().email('Invalid email'),
   password: z.string().min(8, 'At least 8 characters'),
   confirm: z.string(),
