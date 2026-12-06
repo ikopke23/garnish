@@ -170,6 +170,24 @@ export default function RecipeForm({ editMode = false }: Props) {
   const removeIngredient = (gi: number, ii: number) =>
     setIngredientGroups(ingredientGroups.map((g, i) =>
       i === gi ? { ...g, ingredients: g.ingredients.filter((_, j) => j !== ii) } : g));
+  // Move an ingredient to the end of another section. The source section keeps
+  // a blank row if it would otherwise be left empty, matching how new sections start.
+  const moveIngredient = (fromGi: number, ii: number, toGi: number) => {
+    if (fromGi === toGi) return;
+    const ing = ingredientGroups[fromGi].ingredients[ii];
+    setIngredientGroups(ingredientGroups.map((g, i) => {
+      if (i === fromGi) {
+        const remaining = g.ingredients.filter((_, j) => j !== ii);
+        return { ...g, ingredients: remaining.length ? remaining : [{ name: '', quantity: 0, unit: '' }] };
+      }
+      if (i === toGi) {
+        // Replace a lone blank placeholder row instead of appending after it
+        const isBlank = g.ingredients.length === 1 && !g.ingredients[0].name.trim();
+        return { ...g, ingredients: isBlank ? [ing] : [...g.ingredients, ing] };
+      }
+      return g;
+    }));
+  };
   const updateIngredient = (gi: number, ii: number, field: keyof RecipeIngredient, v: string | number) =>
     setIngredientGroups(ingredientGroups.map((g, i) =>
       i === gi ? { ...g, ingredients: g.ingredients.map((ing, j) => j === ii ? { ...ing, [field]: v } : ing) } : g));
@@ -344,6 +362,20 @@ export default function RecipeForm({ editMode = false }: Props) {
                 <div className="flex-[3]">
                   <Input placeholder="Unit (cups, g...)" value={ing.unit} onChange={e => updateIngredient(gi, ii, 'unit', e.target.value)} />
                 </div>
+                {ingredientGroups.length > 1 && (
+                  <div className="flex-[3]">
+                    <Select value={String(gi)} onValueChange={v => moveIngredient(gi, ii, +v)}>
+                      <SelectTrigger title="Move to section"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {ingredientGroups.map((g, ti) => (
+                          <SelectItem key={ti} value={String(ti)}>
+                            {g.label.trim() || `Section ${ti + 1}`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
                 <div className="flex-[2]">
                   <Button
                     size="sm"
