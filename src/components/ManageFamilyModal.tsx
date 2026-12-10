@@ -243,8 +243,8 @@ export function ManageFamilyModal({
                       : `Remove ${member.username}? Their recipes will be removed from this family.`}
                   </p>
                   <div className="flex gap-2">
-                    <Button size="sm"
-                      style={{ background: 'var(--g-accent)', color: '#fff', fontSize: 12, fontFamily: 'Lora, Georgia, serif' }}
+                    <Button size="sm" variant="destructive"
+                      style={{ fontSize: 12, fontFamily: 'Lora, Georgia, serif' }}
                       onClick={() => handleRemove(member.uid)}>
                       {member.uid === currentUID ? 'Leave family' : 'Remove member'}
                     </Button>
@@ -274,8 +274,8 @@ export function ManageFamilyModal({
                   Delete <strong>{family.name}</strong>? All members will lose access. Recipes are preserved.
                 </p>
                 <div className="flex gap-2">
-                  <Button size="sm"
-                    style={{ background: 'var(--g-accent)', color: '#fff', fontSize: 12, fontFamily: 'Lora, Georgia, serif' }}
+                  <Button size="sm" variant="destructive"
+                    style={{ fontSize: 12, fontFamily: 'Lora, Georgia, serif' }}
                     onClick={handleDeleteFamily}>
                     Delete family
                   </Button>

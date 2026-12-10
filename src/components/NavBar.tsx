@@ -19,6 +19,26 @@ const navLinkStyle = ({ isActive }: { isActive: boolean }) => ({
   fontWeight: isActive ? 600 : 400,
 });
 
+// One list drives both the desktop row and the mobile second row. Keeping two
+// hand-written copies is how Import went missing from the mobile nav.
+const AUTHED_LINKS = [
+  { to: '/recipes/create', label: 'Create' },
+  { to: '/recipes/import', label: 'Import' },
+  { to: '/stories/new', label: 'Story' },
+  { to: '/family', label: 'Family' },
+] as const;
+
+function PrimaryLinks({ isAuthenticated }: { isAuthenticated: boolean }) {
+  return (
+    <>
+      <NavLink to="/" style={navLinkStyle}>Feed</NavLink>
+      {isAuthenticated && AUTHED_LINKS.map(l => (
+        <NavLink key={l.to} to={l.to} style={navLinkStyle}>{l.label}</NavLink>
+      ))}
+    </>
+  );
+}
+
 export default function NavBar() {
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
@@ -68,15 +88,7 @@ export default function NavBar() {
 
         {/* Desktop nav links — hidden on mobile */}
         <nav className="hidden md:flex items-center gap-6 flex-1">
-          <NavLink to="/" style={navLinkStyle}>Feed</NavLink>
-          {isAuthenticated && (
-            <>
-              <NavLink to="/recipes/create" style={navLinkStyle}>Create</NavLink>
-              <NavLink to="/recipes/import" style={navLinkStyle}>Import</NavLink>
-              <NavLink to="/stories/new" style={navLinkStyle}>Story</NavLink>
-              <NavLink to="/family" style={navLinkStyle}>Family</NavLink>
-            </>
-          )}
+          <PrimaryLinks isAuthenticated={isAuthenticated} />
         </nav>
 
         {/* Right trio */}
@@ -111,17 +123,10 @@ export default function NavBar() {
 
       {/* Mobile second row — nav links */}
       <div
-        className="md:hidden flex items-center gap-5 px-4 pb-2"
+        className="md:hidden flex items-center gap-5 px-4 pb-2 overflow-x-auto whitespace-nowrap"
         style={{ borderTop: '1px solid rgba(255,255,255,0.12)' }}
       >
-        <NavLink to="/" style={navLinkStyle}>Feed</NavLink>
-        {isAuthenticated && (
-          <>
-            <NavLink to="/recipes/create" style={navLinkStyle}>Create</NavLink>
-            <NavLink to="/stories/new" style={navLinkStyle}>Story</NavLink>
-            <NavLink to="/family" style={navLinkStyle}>Family</NavLink>
-          </>
-        )}
+        <PrimaryLinks isAuthenticated={isAuthenticated} />
         {!isAuthenticated && (
           <>
             <NavLink to="/login" style={navLinkStyle}>Login</NavLink>

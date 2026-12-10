@@ -13,6 +13,7 @@ export default function ProgressMini({ done, total }: ProgressMiniProps) {
         fontFamily: '"Cinzel", Georgia, serif',
         fontSize: '0.71875rem',
         color: 'var(--primary-hex)',
+        whiteSpace: 'nowrap',
       }}>
         {done} / {total}
       </span>

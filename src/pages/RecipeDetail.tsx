@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Clock, Users, Flame, ExternalLink } from 'lucide-react';
+import { Clock, Users, Flame, Timer, ExternalLink } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import { getRecipe, deleteRecipe, Recipe } from '../api/recipes';
 import { groupIngredientsBySection } from '../utils/ingredients';
 import { getStory, getRandomStory, Story } from '../api/stories';
@@ -208,6 +209,9 @@ export default function RecipeDetail() {
             {recipe.prep_time > 0 && (
               <span className="flex items-center gap-1"><Clock size={14} />{recipe.prep_time}m prep</span>
             )}
+            {recipe.cook_time > 0 && (
+              <span className="flex items-center gap-1"><Timer size={14} />{recipe.cook_time}m cook</span>
+            )}
             {recipe.servings > 0 && (
               <span className="flex items-center gap-1"><Users size={14} />{recipe.servings} serves</span>
             )}
@@ -220,7 +224,7 @@ export default function RecipeDetail() {
 
       {/* ── Story banner ── */}
       {story && !story.is_placeholder && (
-        <div className="story-banner mx-8 max-md:mx-4 relative z-10" style={{ marginTop: '-8cpx', boxShadow: '0 8px 24px rgba(0,0,0,0.18)' }}>
+        <div className="story-banner mx-8 max-md:mx-4 relative z-10" style={{ marginTop: '-8px', boxShadow: '0 8px 24px rgba(0,0,0,0.18)' }}>
           <p style={{ fontFamily: '"Cinzel", Georgia, serif', fontWeight: 600, color: 'var(--primary-hex)', marginBottom: 4 }}>{story.name}</p>
           <p style={{ fontStyle: 'italic', fontFamily: '"Lora", Georgia, serif' }}>{story.body}</p>
           <p className="text-sm" style={{ color: 'var(--muted-hex)', marginTop: 12 }}>— {story.author_name}</p>
@@ -242,15 +246,18 @@ export default function RecipeDetail() {
 
       {/* ── Stats strip ── */}
       <div style={{ maxWidth: 1200, margin: '1.5rem auto 0', padding: '0 2rem' }} className="max-md:px-4">
+        {/* Wraps to 4 columns on phones instead of scrolling sideways: with no
+            scroll cue, kcal/protein/carbs/fat looked missing. The 1px gap over a
+            border-colored background draws the dividers in any row layout. */}
         <div
-          className="md:grid md:grid-cols-7 flex overflow-x-auto border rounded-md"
-          style={{ borderColor: 'var(--border-hex)' }}
+          className="grid grid-cols-4 md:grid-cols-7 gap-px border rounded-md overflow-hidden"
+          style={{ borderColor: 'var(--border-hex)', background: 'var(--border-hex)' }}
         >
           {stats.map(stat => (
             <div
               key={stat.label}
-              className="p-4 text-center flex-shrink-0 border-r last:border-r-0"
-              style={{ borderColor: 'var(--border-hex)', minWidth: 100 }}
+              className="md:p-4 py-3 px-1 text-center min-w-0 max-md:last:col-span-2"
+              style={{ background: 'var(--bg)' }}
             >
               <p style={{ fontFamily: '"Lora", Georgia, serif', fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '1.5px', color: 'var(--muted-hex)' }}>{stat.label}</p>
               <p style={{ fontFamily: '"Cinzel", Georgia, serif', fontSize: 18, fontWeight: 600, color: 'var(--primary-hex)' }}>{stat.value}</p>
@@ -268,11 +275,14 @@ export default function RecipeDetail() {
         <div>
           {recipe.ingredients && recipe.ingredients.length > 0 && (
             <section className="mb-6">
-              <div className="flex items-center justify-between mb-4">
+              {/* The ingredients column is only 300px wide, so the controls wrap under
+                  the heading instead of squeezing the progress count onto two lines. */}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
                 <h2 style={{ fontFamily: '"Cinzel", Georgia, serif', fontSize: 13, letterSpacing: 2, textTransform: 'uppercase' }}>Ingredients</h2>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                   <ProgressMini done={ingDone} total={ingTotal} />
                   <select
+                    aria-label="Recipe multiplier"
                     value={[0.5, 1, 2, 3, 4].includes(multiplier) ? String(multiplier) : 'custom'}
                     onChange={e => {
                       if (e.target.value !== 'custom') setMultiplier(parseFloat(e.target.value));
@@ -297,6 +307,7 @@ export default function RecipeDetail() {
                   </select>
                   <input
                     type="number"
+                    aria-label="Custom multiplier"
                     min={0}
                     step="0.25"
                     value={multiplier}
@@ -420,15 +431,17 @@ export default function RecipeDetail() {
       >
         {/* Photo upload (owner only) */}
         {isOwner && (
-          <div>
-            <input
+          <label className="flex flex-col gap-1 text-sm" style={{ color: 'var(--muted-hex)' }}>
+            <span style={{ fontFamily: '"Cinzel", Georgia, serif', letterSpacing: 1, textTransform: 'uppercase', fontSize: 11 }}>
+              Add a photo
+            </span>
+            <Input
               type="file"
               accept="image/*"
               onChange={handlePhotoUpload}
-              className="text-sm"
-              style={{ color: 'var(--muted-hex)' }}
+              className="text-sm max-w-sm"
             />
-          </div>
+          </label>
         )}
 
         {/* User interactions */}

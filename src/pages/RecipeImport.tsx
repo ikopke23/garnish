@@ -230,9 +230,12 @@ export default function RecipeImport() {
     textTransform: 'uppercase',
     padding: '6px 18px',
     borderRadius: 4,
-    border: active ? '1px solid var(--g-accent)' : '1px solid var(--g-border)',
-    background: active ? 'var(--g-accent)' : 'transparent',
-    color: active ? '#fff' : 'var(--g-muted)',
+    // Selected tab uses the brand primary with its paired foreground, like the
+    // Parse button. Accent is reserved for stories and destructive actions, and a
+    // hard-coded #fff loses contrast on the light primaries of the dark themes.
+    border: active ? '1px solid var(--g-primary)' : '1px solid var(--g-border)',
+    background: active ? 'var(--g-primary)' : 'transparent',
+    color: active ? 'hsl(var(--primary-foreground))' : 'var(--g-muted)',
     cursor: 'pointer',
     transition: 'all 0.15s',
   });

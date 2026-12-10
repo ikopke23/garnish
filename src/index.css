@@ -499,6 +499,42 @@
 }
 
 /* ─────────────────────────────────────────────
+   Prototype --g-* tokens (see STYLEGUIDE.md).
+   Components use these in inline styles. They alias the
+   per-theme hex tokens above, so every theme and mode gets
+   them. Declared on :root, the same element that carries
+   data-theme and .dark, so var() resolves to the active theme.
+   Never use a --g-* name that is not defined here:
+   scripts/check-css-vars.ts fails the lint when one is missing.
+   ───────────────────────────────────────────── */
+:root {
+  --g-bg:        var(--bg);
+  --g-card:      var(--card-bg);
+  --g-text:      var(--text);
+  --g-muted:     var(--muted-hex);
+  --g-primary:   var(--primary-hex);
+  --g-secondary: var(--secondary-hex);
+  --g-accent:    var(--accent-hex);
+  --g-border:    var(--border-hex);
+  --g-nav-bg:    var(--nav-bg);
+  --g-nav-fg:    var(--nav-fg);
+  --g-muted-bg:  rgba(0, 0, 0, 0.03);
+}
+
+:root.dark {
+  --g-muted-bg:  rgba(255, 255, 255, 0.04);
+  /* Native controls (checkboxes, file pickers, number spinners, <select> menus,
+     scrollbars) follow color-scheme, not our tokens. Without this they stay
+     light on the dark themes. */
+  color-scheme: dark;
+}
+
+/* Native checkboxes and radios take the theme's brand color. */
+:root {
+  accent-color: var(--g-primary);
+}
+
+/* ─────────────────────────────────────────────
    Base typography
    ───────────────────────────────────────────── */
 @layer base {

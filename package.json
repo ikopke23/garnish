@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint .",
-    "preview": "vite preview"
+    "lint": "eslint . && node scripts/check-css-vars.mjs",
+    "preview": "vite preview",
+    "check:css": "node scripts/check-css-vars.mjs"
   },
   "dependencies": {
     "@axa-fr/react-oidc": "^7.22.29",

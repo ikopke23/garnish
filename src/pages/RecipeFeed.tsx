@@ -75,12 +75,16 @@ function RecipeCard({ recipe, searchedCount }: { recipe: Recipe; searchedCount: 
               {recipe.match_count}/{searchedCount} ingredients
             </span>
           )}
-          <p
-            className="text-[10.5px] uppercase tracking-[1.5px] truncate"
-            style={{ fontFamily: '"Lora", Georgia, serif', color: 'var(--muted-hex)' }}
-          >
-            @{recipe.author_username ?? recipe.author_uid}
-          </p>
+          {/* The list endpoint can send author_username as "" (not null), so use a
+              truthiness check: `??` would render a bare "@". */}
+          {recipe.author_username && (
+            <p
+              className="text-[10.5px] uppercase tracking-[1.5px] truncate"
+              style={{ fontFamily: '"Lora", Georgia, serif', color: 'var(--muted-hex)' }}
+            >
+              @{recipe.author_username}
+            </p>
+          )}
           <h2
             className="font-semibold truncate md:text-[22px] text-[20px]"
             style={{
@@ -204,14 +208,19 @@ export default function RecipeFeed() {
       {/* Search panel */}
       <Card className="mb-6" style={{ background: 'var(--card-bg)' }}>
         <CardContent className="pt-4">
-          <div className="flex md:flex-row flex-col gap-3">
+          {/* Both search fields share the row equally. The shadcn Input is w-full, so
+              without md:flex-1 its starting width is 100% of the row and it squeezes the
+              ingredient column to nothing. md:items-start keeps the buttons at the
+              top when ingredient chips wrap onto new lines. */}
+          <div className="flex md:flex-row md:items-start flex-col gap-3">
             <Input
+              className="md:flex-1 md:min-w-0"
               placeholder="Recipe name..."
               value={nameFilter}
               onChange={e => setNameFilter(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && fetchRecipes(nameFilter, ingredients, familyFilter)}
             />
-            <div className="flex-1 flex flex-col gap-2">
+            <div className="flex-1 min-w-0 flex flex-col gap-2">
               <Input
                 placeholder="Add ingredient..."
                 value={pendingIngredient}
