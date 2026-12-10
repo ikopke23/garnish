@@ -29,13 +29,12 @@ console open.
 | 14 | One render error blanked the whole app, nav included. | No error boundary. | `ErrorBoundary` in `PageContainer`, keyed by route. | — |
 | 15 | The 404 page was an unstyled `<h1>` in the top-left corner. | Placeholder never finished. | Styled page with a link back to the feed. | — |
 
-### Backend issues found (larder, not fixed here)
+### Backend issues found and fixed in larder
 
-- `GET /recipes` (list) returns `author_username: ""` and `ingredients: null`.
-  The feed's ingredient summary and the "n/m ingredients" match badge never
-  render because of it. The detail endpoint fills both in.
-- The text import parser drops ingredient lines with no quantity, such as
-  "fresh basil".
+| Bug | Root cause | Fix | Guard |
+|-----|-----------|-----|-------|
+| `GET /recipes` returned `author_username: ""` and `ingredients: null`, so feed cards had no author, no ingredient summary and no "n/m ingredients" badge. | The list query never joined `users` or loaded ingredients (only the detail endpoint did). | Join `users` in the list query, then load every listed recipe's ingredients in one batch query. | `TestListRecipesIncludesAuthorAndIngredients` (both plain and ingredient-search lists). |
+| Text import dropped ingredients with no quantity ("fresh basil", "Salt and pepper, to taste"). | `parseIngredientLine` requires a leading quantity. | Inside an Ingredients block, after the first ingredient, short quantity-less lines become name-only ingredients. Notes (`*optional*`, `Note: …`, sentences, long lines) are still skipped. A bare line at the very top of a list ("Crust" vs "Olive oil") stays ambiguous and is still dropped. | `TestParseIngredients_Unquantified`. |
 
 ### Noted, not changed
 
