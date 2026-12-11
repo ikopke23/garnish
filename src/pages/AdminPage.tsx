@@ -14,6 +14,7 @@ import { SectionLabel, EmptyState } from '../components/profile/ColumnParts';
 import { StatTile, StatTileRow } from '../components/profile/StatTiles';
 import Pager from '../components/Pager';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import NotFound from './NotFound';
 
@@ -25,41 +26,64 @@ function pageFromParams(params: URLSearchParams, name: string): number {
   return Number.isFinite(n) && n >= 1 ? n : 1;
 }
 
+/** Copy of `params` with `?<name>=` set to `page`, or removed for page 1. Other params are kept. */
+function withPage(params: URLSearchParams, name: string, page: number): URLSearchParams {
+  const next = new URLSearchParams(params);
+  if (page > 1) next.set(name, String(page));
+  else next.delete(name);
+  return next;
+}
+
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString();
 
+interface AdminResult<T> {
+  fetcher: () => Promise<T>;
+  attempt: number;
+  data: T | null;
+  error: string | null;
+}
+
 /**
- * Loads one admin resource. A 404 means admin was revoked mid-session (the
- * admin API answers non-admins with 404), so it calls `onRevoked` instead of
- * showing an error.
+ * Loads one admin resource. The result is tagged with the fetcher and attempt
+ * that produced it and only returned while they're still current, so a new
+ * page (or a retry) never shows the previous page's rows, even for one render.
+ *
+ * The admin API answers non-admins with 404, so a 404 may mean admin was
+ * revoked. It awaits `onNotFound` (a /me refresh) first: if admin really is
+ * gone, AdminRoute unmounts this page; if not, it was a transient failure and
+ * the normal error shows, with `retry`.
  */
-function useAdminData<T>(fetcher: () => Promise<T>, onRevoked: () => void, errorMessage: string) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+function useAdminData<T>(fetcher: () => Promise<T>, onNotFound: () => Promise<void>, errorMessage: string) {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<AdminResult<T> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     fetcher()
-      .then(d => { if (!cancelled) setData(d); })
-      .catch((e: unknown) => {
+      .then(data => { if (!cancelled) setResult({ fetcher, attempt, data, error: null }); })
+      .catch(async (e: unknown) => {
         if (cancelled) return;
-        if (isNotFound(e)) onRevoked();
-        else setError(errorMessage);
-      })
-      .finally(() => { if (!cancelled) setLoading(false); });
+        if (isNotFound(e)) await onNotFound();
+        if (!cancelled) setResult({ fetcher, attempt, data: null, error: errorMessage });
+      });
     return () => { cancelled = true; };
-  }, [fetcher, onRevoked, errorMessage]);
+  }, [fetcher, attempt, onNotFound, errorMessage]);
 
-  return { data, loading, error };
+  const retry = useCallback(() => setAttempt(a => a + 1), []);
+  const current = result && result.fetcher === fetcher && result.attempt === attempt ? result : null;
+  return { data: current?.data ?? null, loading: !current, error: current?.error ?? null, retry };
 }
 
-function ErrorText({ children }: { children: ReactNode }) {
-  return <p className="mb-4" style={{ color: 'var(--accent-hex)' }}>{children}</p>;
+function ErrorText({ children, onRetry }: { children: ReactNode; onRetry: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 mb-4">
+      <p className="min-w-0" style={{ color: 'var(--accent-hex)' }}>{children}</p>
+      <Button size="sm" variant="secondary" onClick={onRetry}>Retry</Button>
+    </div>
+  );
 }
 
-/** Small muted line under a section label, e.g. "Page 1 of 3 · 120 users". */
+/** Small muted line under a section label, e.g. "Page 1 of 3 · 120 accounts (including system)". */
 function MetaLine({ children }: { children: ReactNode }) {
   return (
     <p className="mb-3" style={{ fontFamily: 'Lora, Georgia, serif', fontSize: 12, color: 'var(--g-muted)' }}>
@@ -207,34 +231,41 @@ const familyColumns: Column<AdminFamily>[] = [
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export default function AdminPage() {
-  const { token, refreshMe } = useAuth();
+  const { token, user, refreshMe } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const usersPage = pageFromParams(searchParams, 'users_page');
   const familiesPage = pageFromParams(searchParams, 'families_page');
-  const [revoked, setRevoked] = useState(false);
-
-  const onRevoked = useCallback(() => {
-    setRevoked(true);
-    void refreshMe();
-  }, [refreshMe]);
 
   const fetchMetrics = useCallback(() => getAdminMetrics(token ?? ''), [token]);
   const fetchUsers = useCallback(() => getAdminUsers(token ?? '', usersPage, PAGE_SIZE), [token, usersPage]);
   const fetchFamilies = useCallback(() => getAdminFamilies(token ?? '', familiesPage, PAGE_SIZE), [token, familiesPage]);
 
-  const metrics = useAdminData(fetchMetrics, onRevoked, 'Failed to load metrics');
-  const users = useAdminData(fetchUsers, onRevoked, 'Failed to load users');
-  const families = useAdminData(fetchFamilies, onRevoked, 'Failed to load families');
+  const metrics = useAdminData(fetchMetrics, refreshMe, 'Failed to load metrics');
+  const users = useAdminData(fetchUsers, refreshMe, 'Failed to load users');
+  const families = useAdminData(fetchFamilies, refreshMe, 'Failed to load families');
 
-  if (revoked) return <NotFound />;
+  // A stale or hand-typed page past the end: replace that param with the last
+  // real page (dropped for page 1), keeping the other list's page.
+  const usersData = users.data;
+  useEffect(() => {
+    if (!usersData || usersData.total === 0) return;
+    const last = Math.ceil(usersData.total / PAGE_SIZE);
+    if (usersPage > last) setSearchParams(prev => withPage(prev, 'users_page', last), { replace: true });
+  }, [usersData, usersPage, setSearchParams]);
+
+  const familiesData = families.data;
+  useEffect(() => {
+    if (!familiesData || familiesData.total === 0) return;
+    const last = Math.ceil(familiesData.total / PAGE_SIZE);
+    if (familiesPage > last) setSearchParams(prev => withPage(prev, 'families_page', last), { replace: true });
+  }, [familiesData, familiesPage, setSearchParams]);
+
+  // AdminRoute already shows NotFound once a /me refresh finds admin revoked;
+  // this just reads the same live flag rather than keeping one of its own.
+  if (!user?.is_admin) return <NotFound />;
 
   const setPage = (name: string, p: number) => {
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev);
-      if (p > 1) next.set(name, String(p));
-      else next.delete(name);
-      return next;
-    });
+    setSearchParams(prev => withPage(prev, name, p));
   };
 
   const m = metrics.data;
@@ -253,7 +284,7 @@ export default function AdminPage() {
       </header>
 
       {/* Metrics */}
-      {metrics.error && <ErrorText>{metrics.error}</ErrorText>}
+      {metrics.error && <ErrorText onRetry={metrics.retry}>{metrics.error}</ErrorText>}
       <div className="grid grid-cols-1 md:grid-cols-[3fr_1fr] gap-6 mb-6">
         <section>
           <SectionLabel>Users</SectionLabel>
@@ -283,9 +314,11 @@ export default function AdminPage() {
       {/* Users list */}
       <section className="mb-10">
         <SectionLabel>Users</SectionLabel>
-        {users.error && <ErrorText>{users.error}</ErrorText>}
-        {users.data && !users.loading && (
-          <MetaLine>Page {usersPage} of {Math.max(usersPages, 1)} · {plural(usersTotal, 'user', 'users')}</MetaLine>
+        {users.error && <ErrorText onRetry={users.retry}>{users.error}</ErrorText>}
+        {users.data && (
+          <MetaLine>
+            Page {usersPage} of {Math.max(usersPages, 1)} · {plural(usersTotal, 'account', 'accounts')} (including system)
+          </MetaLine>
         )}
         <AdminTable
           columns={userColumns}
@@ -300,8 +333,8 @@ export default function AdminPage() {
       {/* Families table */}
       <section className="mb-10">
         <SectionLabel>Families</SectionLabel>
-        {families.error && <ErrorText>{families.error}</ErrorText>}
-        {families.data && !families.loading && (
+        {families.error && <ErrorText onRetry={families.retry}>{families.error}</ErrorText>}
+        {families.data && (
           <MetaLine>
             Page {familiesPage} of {Math.max(familiesPages, 1)}
             {m && <> · {plural(m.families.total, 'family', 'families')} (excluding system)</>}

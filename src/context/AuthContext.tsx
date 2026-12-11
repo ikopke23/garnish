@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { createContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { ApiError } from '../api/client';
 import { getMe } from '../api/me';
 
@@ -48,24 +48,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The token whose /me check has finished. meLoaded is derived from it, so a
   // new token is "not loaded" from the same render that sets it.
   const [meLoadedFor, setMeLoadedFor] = useState<string | null>(null);
+  // The token whose is_admin came from a successful /me. A later failed /me for
+  // the same token keeps that value instead of demoting the user.
+  const adminKnownFor = useRef<string | null>(null);
 
   const login = (newToken: string) => {
     localStorage.setItem('token', newToken);
+    adminKnownFor.current = null;
     setToken(newToken);
     setUser(parseJwt(newToken));
   };
 
   const logout = useCallback(() => {
     localStorage.removeItem('token');
+    adminKnownFor.current = null;
     setToken(null);
     setUser(null);
   }, []);
 
   // Fetches /me for `t` and merges is_admin into user. `isStale` lets the caller
-  // drop the result if the token changed meanwhile. Note: /me also returns a
-  // fresh token, which is deliberately not passed to login() (that would loop).
+  // drop the result if the token changed meanwhile. A 401 logs out. Any other
+  // failure keeps the is_admin from an earlier successful /me for the same
+  // token (so a transient error on a refresh doesn't demote an admin), and
+  // otherwise falls back to false. Note: /me also returns a fresh token, which
+  // is deliberately not passed to login() (that would loop).
   const checkMe = useCallback(async (t: string, isStale: () => boolean) => {
-    let isAdmin = false;
+    let isAdmin: boolean | null = null;
     try {
       const me = await getMe(t);
       isAdmin = !!me.is_admin;
@@ -77,7 +85,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     if (isStale()) return;
-    setUser(prev => (prev ? { ...prev, is_admin: isAdmin } : prev));
+    if (isAdmin !== null) {
+      const known = isAdmin;
+      adminKnownFor.current = t;
+      setUser(prev => (prev ? { ...prev, is_admin: known } : prev));
+    } else if (adminKnownFor.current !== t) {
+      setUser(prev => (prev ? { ...prev, is_admin: false } : prev));
+    }
     setMeLoadedFor(t);
   }, [logout]);
 
