@@ -108,6 +108,11 @@ export default function NavBar() {
                     {user?.username}
                   </NavLink>
                 </DropdownMenuItem>
+                {user?.is_admin && (
+                  <DropdownMenuItem asChild>
+                    <NavLink to="/admin" style={{ textDecoration: 'none', color: 'inherit' }}>Admin</NavLink>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
               </DropdownMenuContent>

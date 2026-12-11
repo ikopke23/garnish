@@ -13,13 +13,16 @@ import {
 } from '../api/me';
 import { type Recipe } from '../api/recipes';
 import { type Story } from '../api/stories';
-import { Avatar } from '../components/Avatar';
+import ProfileHeader from '../components/profile/ProfileHeader';
+import StatsStrip from '../components/profile/StatsStrip';
+import RecipeListColumn from '../components/profile/RecipeListColumn';
+import StoryListColumn from '../components/profile/StoryListColumn';
+import { SectionLabel } from '../components/profile/ColumnParts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Skeleton } from '@/components/ui/skeleton';
 import { usernameError } from '../utils/username';
 
 export default function UserProfile() {
@@ -31,6 +34,7 @@ export default function UserProfile() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [stories, setStories] = useState<Story[]>([]);
   const [families, setFamilies] = useState<FamilyWithMeta[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   // Edit dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -41,6 +45,7 @@ export default function UserProfile() {
   useEffect(() => {
     if (!token) return;
     setLoading(true);
+    setError(null);
     Promise.all([
       getMe(token),
       getMeStats(token),
@@ -55,77 +60,31 @@ export default function UserProfile() {
         setStories(storiesData);
         setFamilies(familiesData);
       })
-      .catch(() => { /* silent on error */ })
+      .catch(() => setError('Failed to load your profile'))
       .finally(() => setLoading(false));
   }, [token]);
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-3xl">
-      {/* Hero */}
-      <header className="flex items-center gap-5 mb-8">
-        {loading ? (
-          <>
-            <Skeleton className="h-[74px] w-[74px] rounded-full" />
-            <div className="space-y-2">
-              <Skeleton className="h-7 w-48" />
-              <Skeleton className="h-4 w-72" />
-            </div>
-          </>
-        ) : (
-          <>
-            <Avatar name={me?.username ?? user?.username ?? '?'} size={74} ring />
-            <div className="flex-1">
-              {/* Page-level eyebrow */}
-              <p style={{ fontFamily: 'Lora, Georgia, serif', fontSize: 10.5, letterSpacing: '1.6px', textTransform: 'uppercase', color: 'var(--g-muted)', marginBottom: 4 }}>
-                your profile
-              </p>
-              <h1 style={{ fontFamily: 'Cinzel, serif', fontSize: 26, fontWeight: 600, margin: 0 }}>
-                {me?.username ?? user?.username}
-              </h1>
-              <p style={{ fontFamily: 'Lora, Georgia, serif', fontSize: 12, color: 'var(--g-muted)', marginTop: 2 }}>
-                Member since {me?.created_at ? new Date(me.created_at).getFullYear() : '—'}
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => { setEditUsername(me?.username ?? ''); setDialogOpen(true); }}
-            >
-              Edit profile
-            </Button>
-          </>
-        )}
-      </header>
+      {error && <p className="mb-4" style={{ color: 'var(--accent-hex)' }}>{error}</p>}
 
-      {/* Stats strip — 3 cells */}
-      <div
-        className="grid grid-cols-3 divide-x border rounded-md mb-8"
-        style={{ borderColor: 'var(--g-border)', borderRadius: 6 }}
-      >
-        {loading ? (
-          [0, 1, 2].map(i => (
-            <div key={i} className="flex flex-col items-center p-4 gap-1">
-              <Skeleton className="h-7 w-12" />
-              <Skeleton className="h-3 w-16" />
-            </div>
-          ))
-        ) : (
-          [
-            { label: 'Recipes', value: stats?.total_recipes ?? '—' },
-            { label: 'Cooked', value: stats?.total_times_cooked ?? '—' },
-            { label: 'Avg ★', value: stats?.avg_rating != null ? Number(stats.avg_rating).toFixed(1) : '—' },
-          ].map(({ label, value }) => (
-            <div key={label} className="flex flex-col items-center p-4">
-              <span style={{ fontFamily: 'Cinzel, serif', fontSize: 22, fontWeight: 600, color: 'var(--g-primary)' }}>
-                {value}
-              </span>
-              <span style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--g-muted)' }}>
-                {label}
-              </span>
-            </div>
-          ))
-        )}
-      </div>
+      <ProfileHeader
+        name={me?.username ?? user?.username}
+        createdAt={me?.created_at}
+        eyebrow="your profile"
+        loading={loading}
+        actions={
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => { setEditUsername(me?.username ?? ''); setDialogOpen(true); }}
+          >
+            Edit profile
+          </Button>
+        }
+      />
+
+      <StatsStrip stats={stats} loading={loading} />
 
       {/* Favorite spotlight */}
       {!loading && stats?.favorite_recipe_rid && (
@@ -171,101 +130,14 @@ export default function UserProfile() {
 
       {/* Two-column: Recipes + Stories */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-        {/* Recipes column */}
-        <div>
-          <p style={{ fontFamily: 'Cinzel, serif', fontSize: 11, fontWeight: 500, letterSpacing: '2px', textTransform: 'uppercase', color: 'var(--g-muted)', marginBottom: 10 }}>
-            Recipes
-          </p>
-          {loading ? (
-            <div className="space-y-3">
-              {[0, 1, 2].map(i => <Skeleton key={i} className="h-14 w-full rounded-md" />)}
-            </div>
-          ) : recipes.length === 0 ? (
-            <div
-              className="border border-dashed rounded-md p-4 text-center"
-              style={{ borderColor: 'var(--g-border)', color: 'var(--g-muted)', fontFamily: 'Lora, Georgia, serif', fontSize: 13 }}
-            >
-              No recipes yet
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {recipes.map(r => (
-                <a key={r.rid} href={`/recipes/${r.rid}`} className="block no-underline">
-                  <Card className="p-3" style={{ borderRadius: 6 }}>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="min-w-0 break-words" style={{ fontFamily: 'Cinzel, serif', fontSize: 14, fontWeight: 500, textWrap: 'balance' }}>{r.name}</span>
-                      {(r.times_cooked ?? 0) > 0 && (
-                        <span
-                          style={{
-                            fontFamily: 'Cinzel, serif',
-                            fontSize: 11,
-                            fontWeight: 500,
-                            background: 'color-mix(in oklab, var(--g-primary) 15%, var(--g-bg))',
-                            color: 'var(--g-primary)',
-                            borderRadius: 20,
-                            padding: '2px 8px',
-                          }}
-                        >
-                          {r.times_cooked}×
-                        </span>
-                      )}
-                    </div>
-                  </Card>
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Stories column */}
-        <div>
-          <p style={{ fontFamily: 'Cinzel, serif', fontSize: 11, fontWeight: 500, letterSpacing: '2px', textTransform: 'uppercase', color: 'var(--g-muted)', marginBottom: 10 }}>
-            Stories
-          </p>
-          {loading ? (
-            <div className="space-y-3">
-              {[0, 1].map(i => <Skeleton key={i} className="h-20 w-full rounded-md" />)}
-            </div>
-          ) : stories.length === 0 ? (
-            <div
-              className="border border-dashed rounded-md p-4 text-center"
-              style={{ borderColor: 'var(--g-border)', color: 'var(--g-muted)', fontFamily: 'Lora, Georgia, serif', fontSize: 13 }}
-            >
-              No stories yet
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {stories.map(s => (
-                <Card key={s.sid} className="p-3" style={{ borderLeft: '3px solid var(--g-accent)', borderRadius: 6 }}>
-                  <p style={{ fontFamily: 'Cinzel, serif', fontSize: 14, fontWeight: 500, marginBottom: 4 }}>{s.name}</p>
-                  <p
-                    style={{
-                      fontFamily: 'Lora, Georgia, serif',
-                      fontStyle: 'italic',
-                      fontSize: 12,
-                      color: 'var(--g-muted)',
-                      margin: 0,
-                      overflow: 'hidden',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                    }}
-                  >
-                    {s.body}
-                  </p>
-                </Card>
-              ))}
-            </div>
-          )}
-        </div>
+        <RecipeListColumn recipes={recipes} loading={loading} />
+        <StoryListColumn stories={stories} loading={loading} />
       </div>
 
       {/* Family chips */}
       {!loading && families.length > 0 && (
         <div className="mb-6">
-          <p style={{ fontFamily: 'Cinzel, serif', fontSize: 11, fontWeight: 500, letterSpacing: '2px', textTransform: 'uppercase', color: 'var(--g-muted)', marginBottom: 10 }}>
-            Families
-          </p>
+          <SectionLabel>Families</SectionLabel>
           <div className="flex flex-wrap gap-2">
             {families.map(f => (
               <a key={f.fid} href="/family" className="no-underline">

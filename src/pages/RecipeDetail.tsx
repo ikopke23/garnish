@@ -196,7 +196,7 @@ export default function RecipeDetail() {
                   : <span>{src.label}</span>}
               </>
             ) : (
-              <>Family Recipe · @{recipe.author_username}</>
+              <>Family Recipe · <Link to={`/users/${recipe.author_uid}`} style={{ color: 'white', textDecoration: 'underline' }}>@{recipe.author_username}</Link></>
             )}
           </p>
           <h1
