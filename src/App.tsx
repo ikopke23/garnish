@@ -18,12 +18,23 @@ import FamilyManager from './pages/FamilyManager';
 import StoryForm from './pages/StoryForm';
 import RecipeImport from './pages/RecipeImport';
 import NotFound from './pages/NotFound';
+import AdminPage from './pages/AdminPage';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+// Non-admins get the ordinary NotFound page, not a redirect or "no access",
+// so /admin looks like any unknown URL. Waits for /me so admins don't see a
+// NotFound flash on first paint.
+function AdminRoute({ children }: { children: ReactNode }) {
+  const { user, meLoaded } = useAuth();
+  if (!meLoaded) return null;
+  if (!user?.is_admin) return <NotFound />;
   return <>{children}</>;
 }
 
@@ -55,6 +66,7 @@ function AppRoutes() {
         } />
         <Route path="/stories/new" element={<ProtectedRoute><StoryForm /></ProtectedRoute>} />
         <Route path="/stories/:sid/edit" element={<ProtectedRoute><StoryForm editMode /></ProtectedRoute>} />
+        <Route path="/admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </PageContainer>
