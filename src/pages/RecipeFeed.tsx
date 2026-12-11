@@ -57,8 +57,10 @@ function RecipeCard({ recipe, searchedCount }: { recipe: Recipe; searchedCount: 
           </div>
         </div>
 
-        {/* Content */}
-        <div className="flex-1 p-4 flex flex-col gap-1">
+        {/* Content. min-w-0 lets this flex item shrink to the card: without it,
+            the column grows to fit the longest line and the card's
+            overflow-hidden clips titles and ingredient lists mid-word. */}
+        <div className="flex-1 min-w-0 p-4 flex flex-col gap-1">
           {showMatch && (
             <span
               className="inline-flex items-center self-start px-2 py-0.5 text-[11px] uppercase tracking-[1px]"
@@ -85,12 +87,17 @@ function RecipeCard({ recipe, searchedCount }: { recipe: Recipe; searchedCount: 
               @{recipe.author_username}
             </p>
           )}
+          {/* Names wrap at word boundaries, with balanced lines so a long name
+              doesn't leave one word alone on the last line. They are capped at
+              3 lines, and break-words handles a single very long word. */}
           <h2
-            className="font-semibold truncate md:text-[22px] text-[20px]"
+            className="font-semibold leading-tight break-words line-clamp-3 md:text-[22px] text-[20px]"
             style={{
               fontFamily: '"Cinzel", Georgia, serif',
               color: 'var(--text)',
+              textWrap: 'balance',
             }}
+            title={recipe.name}
           >
             {recipe.name}
           </h2>

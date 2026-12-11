@@ -109,7 +109,8 @@ export default function CookMode({ recipe, open, onClose, onStepToggle, multipli
         borderBottom: '1px solid var(--border-hex)',
         flexShrink: 0,
       }}>
-        <span style={{ fontFamily: '"Lora", Georgia, serif', fontSize: 15, color: 'var(--muted-hex)' }}>
+        {/* Fixed-height bar, so the name truncates rather than wrapping. */}
+        <span className="min-w-0 truncate" title={recipe.name} style={{ fontFamily: '"Lora", Georgia, serif', fontSize: 15, color: 'var(--muted-hex)' }}>
           {recipe.name}
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

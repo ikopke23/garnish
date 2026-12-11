@@ -29,6 +29,12 @@ console open.
 | 14 | One render error blanked the whole app, nav included. | No error boundary. | `ErrorBoundary` in `PageContainer`, keyed by route. | — |
 | 15 | The 404 page was an unstyled `<h1>` in the top-left corner. | Placeholder never finished. | Styled page with a link back to the feed. | — |
 
+## 2026-12-11
+
+| # | Bug | Root cause | Fix | Guard |
+|---|-----|-----------|-----|-------|
+| 16 | Feed: recipe names over ~18 characters ran off the card with no ellipsis ("Marry Me Chicken G"), and ingredient lists were clipped on the right. | The card's text column was `flex-1` without `min-w-0`, so it grew to fit its longest line and the card's `overflow-hidden` cut it off. `truncate` can't work in a column that never shrinks. | `min-w-0` on the column. Names wrap at word boundaries with `text-wrap: balance`, capped at 3 lines. Profile names also wrap. The cook-mode bar truncates, because its height is fixed. | Guardrail 4 below, now covering any flex child that holds text. |
+
 ### Backend issues found and fixed in larder
 
 | Bug | Root cause | Fix | Guard |
@@ -52,15 +58,20 @@ console open.
    Button `variant`. White is fine only on the photo hero's dark gradient.
 3. **Accent is not "selected".** Selected/active states use primary. Accent
    means stories and danger, and destructive buttons use `variant="destructive"`.
-4. **Flex rows with shadcn `Input`.** `Input` is `w-full`. Give each field
-   `flex-1 min-w-0` (or a fixed width) when it sits next to other items.
-5. **Check 390px wide.** Anything with `overflow-x-auto` needs a visible scroll
+4. **Flex children need `min-w-0`.** A flex item won't shrink below its
+   content, so text overflows and `truncate` silently does nothing. Shadcn
+   `Input` is also `w-full`: give each field `flex-1 min-w-0` (or a fixed
+   width) when it sits next to other items.
+5. **Let names wrap, don't truncate them.** Recipe names wrap at word
+   boundaries (`break-words`, `text-wrap: balance`, `line-clamp-3`). Truncate
+   only in fixed-height bars, and add a `title` there.
+6. **Check 390px wide.** Anything with `overflow-x-auto` needs a visible scroll
    cue, or it should wrap instead.
-6. **Clickable means `<button>` or `<a>`.** No `onClick` on spans or divs.
-7. **API strings can be `""`.** Use `||` or a truthiness check, not `??`, when
+7. **Clickable means `<button>` or `<a>`.** No `onClick` on spans or divs.
+8. **API strings can be `""`.** Use `||` or a truthiness check, not `??`, when
    an empty string should fall back.
-8. **One source for repeated UI.** If two layouts list the same things (nav
+9. **One source for repeated UI.** If two layouts list the same things (nav
    rows, etc.), render both from one array.
-9. **No Bootstrap class names.** reactstrap is gone, and `d-flex`, `btn` and
+10. **No Bootstrap class names.** reactstrap is gone, and `d-flex`, `btn` and
    `text-muted` do nothing or something different under Tailwind.
-10. **Check dark mode and at least two themes** before calling a UI change done.
+11. **Check dark mode and at least two themes** before calling a UI change done.

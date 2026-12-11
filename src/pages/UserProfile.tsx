@@ -192,8 +192,8 @@ export default function UserProfile() {
               {recipes.map(r => (
                 <a key={r.rid} href={`/recipes/${r.rid}`} className="block no-underline">
                   <Card className="p-3" style={{ borderRadius: 6 }}>
-                    <div className="flex items-center justify-between">
-                      <span style={{ fontFamily: 'Cinzel, serif', fontSize: 14, fontWeight: 500 }}>{r.name}</span>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 break-words" style={{ fontFamily: 'Cinzel, serif', fontSize: 14, fontWeight: 500, textWrap: 'balance' }}>{r.name}</span>
                       {(r.times_cooked ?? 0) > 0 && (
                         <span
                           style={{
