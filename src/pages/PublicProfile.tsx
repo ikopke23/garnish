@@ -50,6 +50,11 @@ export default function PublicProfile() {
     setLoading(true);
     setNotFound(false);
     setError(null);
+    // Clear the previous user's data, so a failed load for a new uid shows the
+    // error on its own rather than next to someone else's profile.
+    setProfile(null);
+    setStats(null);
+    setStories([]);
     Promise.all([getUser(uid), getUserStats(uid), getUserStories(uid)])
       .then(([profileData, statsData, storiesData]) => {
         if (cancelled) return;
@@ -70,8 +75,20 @@ export default function PublicProfile() {
     let cancelled = false;
     setRecipesLoading(true);
     setRecipesError(null);
+    // Drop the previous page's rows, so a failed load never shows page 1's
+    // recipes under a "page 2" label.
+    setRecipes(null);
     getUserRecipes(uid, page, PAGE_SIZE)
-      .then(data => { if (!cancelled) setRecipes(data); })
+      .then(data => {
+        if (cancelled) return;
+        setRecipes(data);
+        // A stale or hand-typed ?page= past the end: replace it with the last
+        // real page (no param for page 1) instead of showing an empty list.
+        const lastPage = Math.ceil(data.total / PAGE_SIZE);
+        if (data.total > 0 && page > lastPage) {
+          setSearchParams(lastPage > 1 ? { page: String(lastPage) } : {}, { replace: true });
+        }
+      })
       .catch((e: unknown) => {
         if (cancelled) return;
         if (isNotFound(e)) setNotFound(true);
@@ -79,7 +96,7 @@ export default function PublicProfile() {
       })
       .finally(() => { if (!cancelled) setRecipesLoading(false); });
     return () => { cancelled = true; };
-  }, [uid, page]);
+  }, [uid, page, setSearchParams]);
 
   if (notFound) return <NotFound />;
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Clock, Users, Flame, X } from 'lucide-react';
 import { listRecipes, Recipe } from '../api/recipes';
 import { useAuth } from '../context/useAuth';
@@ -31,110 +31,111 @@ function RecipeCard({ recipe, searchedCount }: { recipe: Recipe; searchedCount: 
   const totalTime = (recipe.prep_time || 0) + (recipe.cook_time || 0);
   const showMatch = searchedCount > 0 && recipe.match_count != null;
   const fullMatch = recipe.match_count === searchedCount;
-  const navigate = useNavigate();
   return (
-    <Link to={`/recipes/${recipe.rid}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+    // Stretched-link card: the root is a plain container, and the recipe name's
+    // <Link> covers the whole card with an ::after overlay. The author link sits
+    // above the overlay (relative z-10), so the two links never nest.
+    <div
+      className={cn(
+        'recipe-card relative rounded-md overflow-hidden border flex md:flex-row flex-col',
+        'transition-transform duration-150 cursor-pointer'
+      )}
+      style={{ background: 'var(--card-bg)', borderColor: 'var(--border-hex)' }}
+    >
+      {/* Image */}
       <div
-        className={cn(
-          'recipe-card rounded-md overflow-hidden border flex md:flex-row flex-col',
-          'transition-transform duration-150 cursor-pointer'
-        )}
-        style={{ background: 'var(--card-bg)', borderColor: 'var(--border-hex)' }}
+        className="md:w-[90px] flex-shrink-0 overflow-hidden flex items-center justify-center"
+        style={{ minHeight: 0, background: 'var(--muted-hex)' }}
       >
-        {/* Image */}
-        <div
-          className="md:w-[90px] flex-shrink-0 overflow-hidden flex items-center justify-center"
-          style={{ minHeight: 0, background: 'var(--muted-hex)' }}
-        >
-          <div className="w-full h-[180px] md:h-full" style={{ minHeight: 160 }}>
-            <div
-              className="w-full h-full flex items-center justify-center"
-              style={{ background: 'color-mix(in srgb, var(--primary-hex) 12%, var(--card-bg))' }}
-            >
-              <span style={{ fontFamily: '"Cinzel", Georgia, serif', fontSize: 56, color: 'var(--primary-hex)', opacity: 0.4 }}>
-                {recipe.name.charAt(0).toUpperCase()}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Content. min-w-0 lets this flex item shrink to the card: without it,
-            the column grows to fit the longest line and the card's
-            overflow-hidden clips titles and ingredient lists mid-word. */}
-        <div className="flex-1 min-w-0 p-4 flex flex-col gap-1">
-          {showMatch && (
-            <span
-              className="inline-flex items-center self-start px-2 py-0.5 text-[11px] uppercase tracking-[1px]"
-              style={{
-                fontFamily: '"Cinzel", Georgia, serif',
-                borderRadius: 20,
-                background: fullMatch
-                  ? 'color-mix(in oklab, var(--g-primary) 14%, var(--g-bg))'
-                  : 'var(--g-muted-bg)',
-                border: fullMatch ? '1px solid var(--g-primary)' : '1px solid var(--border-hex)',
-                color: fullMatch ? 'var(--g-primary)' : 'var(--muted-hex)',
-              }}
-            >
-              {recipe.match_count}/{searchedCount} ingredients
-            </span>
-          )}
-          {/* The list endpoint can send author_username as "" (not null), so use a
-              truthiness check: `??` would render a bare "@". */}
-          {recipe.author_username && (
-            // A button, not a link: the whole card is already a <Link>, and
-            // anchors can't nest. It stops the card's navigation and goes to
-            // the author's profile instead.
-            <button
-              type="button"
-              className="self-start max-w-full min-w-0 truncate text-left text-[10.5px] uppercase tracking-[1.5px] hover:underline focus-visible:underline"
-              style={{ fontFamily: '"Lora", Georgia, serif', color: 'var(--muted-hex)', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
-              onClick={e => {
-                e.preventDefault();
-                e.stopPropagation();
-                navigate(`/users/${recipe.author_uid}`);
-              }}
-            >
-              @{recipe.author_username}
-            </button>
-          )}
-          {/* Names wrap at word boundaries, with balanced lines so a long name
-              doesn't leave one word alone on the last line. They are capped at
-              3 lines, and break-words handles a single very long word. */}
-          <h2
-            className="font-semibold leading-tight break-words line-clamp-3 md:text-[22px] text-[20px]"
-            style={{
-              fontFamily: '"Cinzel", Georgia, serif',
-              color: 'var(--text)',
-              textWrap: 'balance',
-            }}
-            title={recipe.name}
-          >
-            {recipe.name}
-          </h2>
+        <div className="w-full h-[180px] md:h-full" style={{ minHeight: 160 }}>
           <div
-            className="flex items-center gap-4 text-[12px]"
-            style={{ fontFamily: '"Lora", Georgia, serif', color: 'var(--muted-hex)' }}
+            className="w-full h-full flex items-center justify-center"
+            style={{ background: 'color-mix(in srgb, var(--primary-hex) 12%, var(--card-bg))' }}
           >
-            {totalTime > 0 && (
-              <span className="flex items-center gap-1">
-                <Clock size={12} />{totalTime}m
-              </span>
-            )}
-            {recipe.servings > 0 && (
-              <span className="flex items-center gap-1">
-                <Users size={12} />{recipe.servings}
-              </span>
-            )}
-            {recipe.calories > 0 && (
-              <span className="flex items-center gap-1">
-                <Flame size={12} />{recipe.calories}
-              </span>
-            )}
+            <span style={{ fontFamily: '"Cinzel", Georgia, serif', fontSize: 56, color: 'var(--primary-hex)', opacity: 0.4 }}>
+              {recipe.name.charAt(0).toUpperCase()}
+            </span>
           </div>
-          <IngredientSummary ingredients={recipe.ingredients} />
         </div>
       </div>
-    </Link>
+
+      {/* Content. min-w-0 lets this flex item shrink to the card: without it,
+          the column grows to fit the longest line and the card's
+          overflow-hidden clips titles and ingredient lists mid-word. */}
+      <div className="flex-1 min-w-0 p-4 flex flex-col gap-1">
+        {showMatch && (
+          <span
+            className="inline-flex items-center self-start px-2 py-0.5 text-[11px] uppercase tracking-[1px]"
+            style={{
+              fontFamily: '"Cinzel", Georgia, serif',
+              borderRadius: 20,
+              background: fullMatch
+                ? 'color-mix(in oklab, var(--g-primary) 14%, var(--g-bg))'
+                : 'var(--g-muted-bg)',
+              border: fullMatch ? '1px solid var(--g-primary)' : '1px solid var(--border-hex)',
+              color: fullMatch ? 'var(--g-primary)' : 'var(--muted-hex)',
+            }}
+          >
+            {recipe.match_count}/{searchedCount} ingredients
+          </span>
+        )}
+        {/* The list endpoint can send author_username as "" (not null), so use a
+            truthiness check: `??` would render a bare "@". */}
+        {recipe.author_username && (
+          <Link
+            to={`/users/${recipe.author_uid}`}
+            className="relative z-10 self-start max-w-full min-w-0 truncate text-[10.5px] uppercase tracking-[1.5px] no-underline hover:underline focus-visible:underline"
+            style={{ fontFamily: '"Lora", Georgia, serif', color: 'var(--muted-hex)' }}
+          >
+            @{recipe.author_username}
+          </Link>
+        )}
+        {/* Names wrap at word boundaries, with balanced lines so a long name
+            doesn't leave one word alone on the last line. They are capped at
+            3 lines, and break-words handles a single very long word. */}
+        <h2
+          className="font-semibold leading-tight break-words line-clamp-3 md:text-[22px] text-[20px]"
+          style={{
+            fontFamily: '"Cinzel", Georgia, serif',
+            color: 'var(--text)',
+            textWrap: 'balance',
+          }}
+          title={recipe.name}
+        >
+          {/* after:absolute after:inset-0 stretches this link over the card
+              (the root is the containing block). Its focus ring is drawn on
+              the overlay, inset so the card's overflow-hidden can't clip it. */}
+          <Link
+            to={`/recipes/${recipe.rid}`}
+            className="no-underline focus-visible:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-ring focus-visible:after:-outline-offset-2"
+            style={{ color: 'inherit' }}
+          >
+            {recipe.name}
+          </Link>
+        </h2>
+        <div
+          className="flex items-center gap-4 text-[12px]"
+          style={{ fontFamily: '"Lora", Georgia, serif', color: 'var(--muted-hex)' }}
+        >
+          {totalTime > 0 && (
+            <span className="flex items-center gap-1">
+              <Clock size={12} />{totalTime}m
+            </span>
+          )}
+          {recipe.servings > 0 && (
+            <span className="flex items-center gap-1">
+              <Users size={12} />{recipe.servings}
+            </span>
+          )}
+          {recipe.calories > 0 && (
+            <span className="flex items-center gap-1">
+              <Flame size={12} />{recipe.calories}
+            </span>
+          )}
+        </div>
+        <IngredientSummary ingredients={recipe.ingredients} />
+      </div>
+    </div>
   );
 }
 

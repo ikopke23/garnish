@@ -34,6 +34,8 @@ console open.
 | # | Bug | Root cause | Fix | Guard |
 |---|-----|-----------|-----|-------|
 | 16 | Feed: recipe names over ~18 characters ran off the card with no ellipsis ("Marry Me Chicken G"), and ingredient lists were clipped on the right. | The card's text column was `flex-1` without `min-w-0`, so it grew to fit its longest line and the card's `overflow-hidden` cut it off. `truncate` can't work in a column that never shrinks. | `min-w-0` on the column. Names wrap at word boundaries with `text-wrap: balance`, capped at 3 lines. Profile names also wrap. The cook-mode bar truncates, because its height is fixed. | Guardrail 4 below, now covering any flex child that holds text. |
+| 17 | Feed card: the author handle was a `<button>` inside the card's `<Link>`, which is invalid HTML (interactive content inside `<a>`). | The whole card was one link, so a second target could only be faked with `preventDefault` + `navigate`. | Stretched-link card: the root is a `relative` div, the recipe name's `<Link>` covers it with an `after:absolute after:inset-0` overlay (focus ring drawn on the overlay), and the author `<Link>` sits above it with `relative z-10`. | Guardrail 7 below, now covering nested links. |
+| 18 | Public profile: a failed page-2 load still showed page 1's recipes under "2 / n", a new uid's failed load sat next to the previous user's profile, and a `?page=` past the end showed an empty list with no Pager to get back. | Each load kept the previous result in state until the new one arrived. `Pager` hid itself whenever `totalPages <= 1`. | Clear the profile/stats/stories and recipes at the start of each load. Replace an out-of-range `?page=` with the last real page. `Pager` also renders when `page` is past the end, and Previous goes to the last real page. | — |
 
 ### Backend issues found and fixed in larder
 
@@ -68,6 +70,8 @@ console open.
 6. **Check 390px wide.** Anything with `overflow-x-auto` needs a visible scroll
    cue, or it should wrap instead.
 7. **Clickable means `<button>` or `<a>`.** No `onClick` on spans or divs.
+   Don't put a button or link inside another link: make the card a plain
+   `relative` container with one stretched link, and lift other links above it.
 8. **API strings can be `""`.** Use `||` or a truthiness check, not `??`, when
    an empty string should fall back.
 9. **One source for repeated UI.** If two layouts list the same things (nav
