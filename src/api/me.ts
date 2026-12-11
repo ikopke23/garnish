@@ -4,6 +4,8 @@ export interface MeUser {
   uid: string;
   username: string;
   created_at: string;
+  /** Missing on older backends; treat as false. */
+  is_admin?: boolean;
 }
 
 export interface UserStats {
