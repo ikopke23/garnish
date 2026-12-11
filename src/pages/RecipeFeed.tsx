@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Clock, Users, Flame, X } from 'lucide-react';
 import { listRecipes, Recipe } from '../api/recipes';
 import { useAuth } from '../context/useAuth';
@@ -31,6 +31,7 @@ function RecipeCard({ recipe, searchedCount }: { recipe: Recipe; searchedCount: 
   const totalTime = (recipe.prep_time || 0) + (recipe.cook_time || 0);
   const showMatch = searchedCount > 0 && recipe.match_count != null;
   const fullMatch = recipe.match_count === searchedCount;
+  const navigate = useNavigate();
   return (
     <Link to={`/recipes/${recipe.rid}`} style={{ textDecoration: 'none', color: 'inherit' }}>
       <div
@@ -80,12 +81,21 @@ function RecipeCard({ recipe, searchedCount }: { recipe: Recipe; searchedCount: 
           {/* The list endpoint can send author_username as "" (not null), so use a
               truthiness check: `??` would render a bare "@". */}
           {recipe.author_username && (
-            <p
-              className="text-[10.5px] uppercase tracking-[1.5px] truncate"
-              style={{ fontFamily: '"Lora", Georgia, serif', color: 'var(--muted-hex)' }}
+            // A button, not a link: the whole card is already a <Link>, and
+            // anchors can't nest. It stops the card's navigation and goes to
+            // the author's profile instead.
+            <button
+              type="button"
+              className="self-start max-w-full min-w-0 truncate text-left text-[10.5px] uppercase tracking-[1.5px] hover:underline focus-visible:underline"
+              style={{ fontFamily: '"Lora", Georgia, serif', color: 'var(--muted-hex)', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+              onClick={e => {
+                e.preventDefault();
+                e.stopPropagation();
+                navigate(`/users/${recipe.author_uid}`);
+              }}
             >
               @{recipe.author_username}
-            </p>
+            </button>
           )}
           {/* Names wrap at word boundaries, with balanced lines so a long name
               doesn't leave one word alone on the last line. They are capped at

@@ -13,6 +13,7 @@ import RecipeForm from './pages/RecipeForm';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import UserProfile from './pages/UserProfile';
+import PublicProfile from './pages/PublicProfile';
 import FamilyManager from './pages/FamilyManager';
 import StoryForm from './pages/StoryForm';
 import RecipeImport from './pages/RecipeImport';
@@ -45,6 +46,7 @@ function AppRoutes() {
         <Route path="/profile" element={
           <ProtectedRoute><UserProfile /></ProtectedRoute>
         } />
+        <Route path="/users/:uid" element={<PublicProfile />} />
         <Route path="/family" element={
           <ProtectedRoute><FamilyManager /></ProtectedRoute>
         } />

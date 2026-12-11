@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, memo } from 'react';
 import { Button } from '@/components/ui/button';
+import Pager from './Pager';
 import { listComments, createComment, deleteComment, hideComment, countComments, Comment } from '../api/comments';
 
 // Small form that appears inline when replying to a sub-comment
@@ -277,17 +278,7 @@ export default function CommentsSection({ rid, recipeAuthorUid, isAuthenticated,
             );
           })}
 
-          {totalPages > 1 && (
-            <div className="flex gap-2 mt-2 mb-3">
-              <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => fetchComments(page - 1)}>
-                Previous
-              </Button>
-              <span className="self-center text-muted-foreground text-sm">{page} / {totalPages}</span>
-              <Button size="sm" variant="secondary" disabled={page >= totalPages} onClick={() => fetchComments(page + 1)}>
-                Next
-              </Button>
-            </div>
-          )}
+          <Pager page={page} totalPages={totalPages} onChange={fetchComments} />
 
           {isAuthenticated && (
             <div className="mt-3 flex gap-2">
