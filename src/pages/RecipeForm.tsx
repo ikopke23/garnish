@@ -93,7 +93,7 @@ export default function RecipeForm({ editMode = false }: Props) {
 
   useEffect(() => {
     if (editMode && rid) {
-      getRecipe(rid).then(r => {
+      getRecipe(rid, token).then(r => {
         setName(r.name);
         setSource(r.source ?? '');
         setSections(r.sections?.length ? r.sections : [{ title: '', steps: [''] }]);
@@ -112,9 +112,13 @@ export default function RecipeForm({ editMode = false }: Props) {
         // Reconstruct ingredient groups from flat array
         const groups = groupIngredientsBySection(r.ingredients ?? []);
         setIngredientGroups(groups.length ? groups : [{ label: '', ingredients: [{ name: '', quantity: 0, unit: '' }] }]);
+
+        // Save replaces the recipe's whole family list, so the boxes have to
+        // start out matching what it is already shared with.
+        setSelectedFamilyIDs(new Set(r.family_ids ?? []));
       }).catch(() => setError('Failed to load recipe'));
     }
-  }, [editMode, rid]);
+  }, [editMode, rid, token]);
 
   useEffect(() => {
     if (!token) return;

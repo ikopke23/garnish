@@ -51,6 +51,19 @@ console open.
   to its label, so rows in different sections don't line up.
 - React Router v7 future-flag warnings in the console.
 
+## 2026-12-25
+
+| # | Bug | Root cause | Fix | Guard |
+|---|-----|-----------|-----|-------|
+| 20 | A recipe shared only with a family was unopenable: the feed listed it, but clicking through showed "Recipe not found" — for members of the family *and* for the author. Its edit page said "Failed to load recipe" for the same reason. | `getRecipe()` in `src/api/recipes.ts` took no token and called `apiFetch` without one, so `GET /recipes/:rid` went out with no `Authorization` header. The route is deliberately unauthenticated at the router (public recipes must work signed out) and reads the header itself via `tryGetUID`, so a request without it is anonymous and correctly answers 404 for anything not shared with the Public family. `GET /recipes` (the feed) did pass the token, which is why the recipe was listed but not openable. | `getRecipe(rid, token)` now takes the token and passes it on. `RecipeDetail` and `RecipeForm` pass theirs, with `token` in the effect deps so signing in or out refetches, and `RecipeDetail` clears a stale error first. | Structural: the token is a required parameter, so a call site that omits it fails `tsc`. Backend: `TestGetRecipe_FamilyOnlyVisibility` in larder pins 404/404/200/200 for anonymous, non-member, family member and author. |
+| 21 | Editing a family-only recipe silently un-shared it: after any save, the family could no longer see it, and the author's own visibility checkboxes came back empty. | `PUT /recipes/:rid` replaces the recipe's whole family list from `family_ids` in the body, but `GET /recipes/:rid` never returned which families a recipe was shared with, so the edit form started with no boxes ticked and sent `family_ids: []`. | `GET /recipes/:rid` now returns `family_ids` (non-system families only; Public is still reported through `is_public`), and `RecipeForm` seeds `selectedFamilyIDs` from it. | `TestUpdateRecipe_RoundTripKeepsFamilySharing` in larder loads a recipe, saves it back unchanged and asserts the family row survives. Both larder tests fail if the `family_ids` load is removed. |
+
+### Backend changes in larder
+
+| Change | Why |
+|--------|-----|
+| `models.Recipe` gained `FamilyIDs []string` (`json:"family_ids"`), loaded by `GetRecipe` via `sqlGetRecipeFamilies` (`NOT f.is_system`). | Sharing has to round-trip through the edit form, which replaces the whole list on save. |
+
 ## Guardrails for UI changes
 
 1. **Colors come from tokens that exist.** Use `--g-*`, the theme hex tokens
@@ -80,3 +93,13 @@ console open.
 10. **No Bootstrap class names.** reactstrap is gone, and `d-flex`, `btn` and
    `text-muted` do nothing or something different under Tailwind.
 11. **Check dark mode and at least two themes** before calling a UI change done.
+12. **Pass the token to every read that isn't public.** Several `GET` routes are
+   unauthenticated at the router and read the `Authorization` header themselves,
+   so a missing token is not a 401 — it is a silent 404, as if the recipe did
+   not exist. Any API helper that can touch family-only data takes
+   `token: string | null` as a required parameter, and callers put `token` in
+   the effect deps so signing in or out refetches.
+13. **A form that replaces a list on save must load that list first.** The
+   recipe update handler replaces ingredients, equipment and families wholesale
+   from the request body, so any field the form doesn't pre-populate is erased
+   on save. Check the round-trip, not just the first write.

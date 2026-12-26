@@ -39,13 +39,16 @@ export default function RecipeDetail() {
   const { user, token, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
+  // `token` is in the deps on purpose: a recipe shared only with a family is
+  // 404 without it, so signing in or out has to re-run the fetch.
   useEffect(() => {
     if (!rid) return;
-    getRecipe(rid)
+    setError(null);
+    getRecipe(rid, token)
       .then(setRecipe)
       .catch(() => setError('Recipe not found'))
       .finally(() => setLoading(false));
-  }, [rid]);
+  }, [rid, token]);
 
   useEffect(() => {
     if (rid) listPhotos(rid).then(setPhotos).catch(() => {});
