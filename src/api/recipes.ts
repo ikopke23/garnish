@@ -40,6 +40,8 @@ export interface Recipe {
   equipment: RecipeEquipment[];
   created_at: string;
   is_public: boolean;
+  /** The non-system families this recipe is shared with (detail reads only). */
+  family_ids?: string[];
   calories: number;
   carbs: number;
   proteins: number;
@@ -74,8 +76,13 @@ export async function listRecipes(token: string | null, name?: string, ingredien
   return apiFetch(`/recipes?${params}`, {}, token);
 }
 
-export async function getRecipe(rid: string): Promise<Recipe> {
-  return apiFetch(`/recipes/${rid}`);
+/**
+ * Fetches one recipe. The token is required for anything not shared with the
+ * Public family: the backend treats a request with no Authorization header as
+ * anonymous and answers 404, even for the recipe's own author.
+ */
+export async function getRecipe(rid: string, token: string | null): Promise<Recipe> {
+  return apiFetch(`/recipes/${rid}`, {}, token);
 }
 
 export async function createRecipe(token: string, payload: RecipePayload): Promise<Recipe> {
